@@ -1,0 +1,8 @@
+<!-- White stethoscope (Lucide, ISC licence) centred in the adaptive-icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="30" android:translateY="30" android:scaleX="2" android:scaleY="2">
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M11,2v2M5,2v2M5,3L4,3a2,2 0,0 0,-2 2v4a6,6 0,0 0,12 0L14,5a2,2 0,0 0,-2 -2h-1M8,15a6,6 0,0 0,12 0v-3" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="2" android:pathData="M22,10a2,2 0,1 1,-4 0a2,2 0,0 1,4 0z" />
+    </group>
+</vector>

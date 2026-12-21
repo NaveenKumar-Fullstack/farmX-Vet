@@ -1,0 +1,24 @@
+<resources>
+
+    <!-- Base application theme: DayNight adapts automatically to system light/dark mode -->
+    <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:editTextBackground">@drawable/rn_edit_text_material</item>
+        <item name="android:windowBackground">@color/farmx_background</item>
+        <item name="android:statusBarColor">@color/farmx_background</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:textViewStyle">@style/FarmXText</item>
+    </style>
+
+    <!-- Changed for Android 15 and later in values-v35 -->
+    <style name="FarmXText" parent="@android:style/Widget.Material.TextView" />
+
+    <!-- Activity theme: matching app background seamlessly during keyboard transitions and startup -->
+    <!-- Cold start: plain brand orange, so the OS splash hands off to the JS splash with no flash -->
+    <style name="LaunchTheme" parent="AppTheme">
+        <item name="android:windowBackground">@color/farmx_splash</item>
+        <item name="android:statusBarColor">@color/farmx_splash</item>
+        <item name="android:navigationBarColor">@color/farmx_splash</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ system splash: brand orange, no icon. The JS splash animates the logo in. -->
+    <style name="LaunchTheme" parent="AppTheme">
+        <item name="android:windowBackground">@color/farmx_splash</item>
+        <item name="android:statusBarColor">@color/farmx_splash</item>
+        <item name="android:navigationBarColor">@color/farmx_splash</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowSplashScreenBackground">@color/farmx_splash</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon_blank</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
+    </style>
+</resources>

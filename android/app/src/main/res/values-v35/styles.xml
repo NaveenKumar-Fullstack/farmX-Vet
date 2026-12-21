@@ -1,0 +1,10 @@
+<resources>
+
+    <!-- Android 15 leaves room for letters that reach past their width. React Native measures without
+         that room, so the last word of Hindi text wrapped out of sight. -->
+    <style name="FarmXText" parent="@android:style/Widget.Material.TextView">
+        <item name="android:useBoundsForWidth">false</item>
+        <item name="android:shiftDrawingOffsetForStartOverhang">false</item>
+    </style>
+
+</resources>
