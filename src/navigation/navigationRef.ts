@@ -39,6 +39,12 @@ export type RootParams = {
   LockSetup: undefined;
   Help: undefined;
   Demo: undefined;
+  FeedLab: undefined;
+  CaseReports: undefined;
+  CaseRequest: {req: string};
+  CaseReport: {id: string};
+  Vaccination: undefined;
+  VaccineSchedule: {id: string};
   // Bottom tabs, reachable from anywhere.
   Home: undefined;
   Schedule: undefined;

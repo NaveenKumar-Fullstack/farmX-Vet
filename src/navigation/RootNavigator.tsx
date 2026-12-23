@@ -26,6 +26,7 @@ import {OutcomeScreen, OutsideListScreen, OutsideReviewScreen, RxDetailScreen, R
 import {AppointmentScreen} from '@/modules/schedule/AppointmentScreen';
 import {AvailabilityScreen} from '@/modules/schedule/AvailabilityScreen';
 import {ScheduleScreen} from '@/modules/schedule/ScheduleScreen';
+import {CaseReportScreen, CaseReportsScreen, CaseRequestScreen, FeedLabScreen, VaccinationScreen, VaccineScheduleScreen} from '@/modules/vetlab/screens';
 import {vetRepository} from '@/repositories';
 import {tick} from '@/repositories/demo';
 import {useSession} from '@/store/sessionStore';
@@ -123,6 +124,12 @@ export const RootNavigator: React.FC = () => {
             <Stack.Screen name="QuickReplies" component={QuickRepliesScreen} />
             <Stack.Screen name="LockSetup" component={LockSetupScreen} options={{animation: 'fade_from_bottom'}} />
             <Stack.Screen name="Help" component={HelpScreen} />
+            <Stack.Screen name="FeedLab" component={FeedLabScreen} />
+            <Stack.Screen name="CaseReports" component={CaseReportsScreen} />
+            <Stack.Screen name="CaseRequest" component={CaseRequestScreen} />
+            <Stack.Screen name="CaseReport" component={CaseReportScreen} options={{gestureEnabled: false}} />
+            <Stack.Screen name="Vaccination" component={VaccinationScreen} />
+            <Stack.Screen name="VaccineSchedule" component={VaccineScheduleScreen} />
             {IS_MOCK ? <Stack.Screen name="Demo" component={DemoScreen} /> : null}
           </>
         ) : (

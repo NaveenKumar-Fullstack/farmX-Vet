@@ -161,6 +161,13 @@ export const screens = {
     saveFailed: ['The PIN was not saved. Please try again.', 'PIN सेव नहीं हुआ। फिर कोशिश करें।'],
   },
   home: {
+    tools: ['Vet tools', 'डॉक्टर के टूल'],
+    toolCases: ['Case reports', 'केस रिपोर्ट'],
+    toolCasesText: ['Farm visit, signs, post-mortem, report', 'फार्म विज़िट, लक्षण, पोस्टमॉर्टम, रिपोर्ट'],
+    toolVaccine: ['Vaccination', 'टीकाकरण'],
+    toolVaccineText: ['Make, check and approve schedules', 'शेड्यूल बनाएँ, जाँचें और मंज़ूर करें'],
+    toolFeed: ['Feed lab', 'फ़ीड लैब'],
+    toolFeedText: ['Least-cost feed formulas', 'सबसे कम लागत वाला फ़ीड फ़ॉर्मूला'],
     morning: ['Good morning', 'सुप्रभात'],
     afternoon: ['Good afternoon', 'नमस्ते'],
     evening: ['Good evening', 'शुभ संध्या'],

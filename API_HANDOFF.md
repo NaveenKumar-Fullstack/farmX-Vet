@@ -62,3 +62,28 @@ I found no route a vet can use for these:
 - Files: attaching a document adds a sample PDF. A document picker and upload are needed.
 - The release build is signed with the debug key. Create a real key before the Play Store.
 - `DATA_SOURCE = 'api'` in `src/core/config/features.ts` also removes the demo panel.
+
+## Vet tools: case report, vaccination, feed lab (UI only)
+
+These screens, and the web panel in `E:\FarmX\vetPanel`, run on sample data and carry a "Sample data"
+label. The user asked for the UI first; the API is to be built after the client confirms the design.
+None of the routes below was found in the backend route listing on 23 Dec 2026 (routes, folders and
+schema were searched, not every line read). The names are proposals.
+
+**Before a release to real vets: connect these tools or hide the three cards on Home.**
+
+| Area | What the server needs |
+|---|---|
+| Case report | Farm visit requests; create, save, sign and send a report; report PDF; photos of findings |
+| Case report | Read a flock performance document (xlsx, PDF, photo) into KYC, indicators and history |
+| Case report | Breed standards by week; list of signs, lesions, diseases, samples and tests |
+| Case report | Lab booking exists (`/v1/vet/doctor/labs/...`); it has to accept a case report's plan |
+| Vaccination | Vaccine catalogue and ready-made schedules; save, list and delete schedules |
+| Vaccination | E-approval with a real OTP; issue to the farmer; reminders; record of doses given |
+| Vaccination | Read a farmer's schedule from a photo; review of lab titres |
+| Feed lab | Ingredient library with prices; enzyme and additive products; breed specifications |
+| Feed lab | Save formulas; read lab and NIR reports; send the farmer card |
+| Panel | Vet sign-in for the browser (the app's phone OTP gives app tokens, not a web session) |
+
+Shared code: `src/vetcore` (logic, sample data), `src/vetviews` (views), `src/vetkit` (parts for each
+platform). FarmXVet holds the originals; the panel gets copies with `npm run sync`.

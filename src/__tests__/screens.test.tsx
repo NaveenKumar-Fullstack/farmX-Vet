@@ -7,6 +7,8 @@ import {navigationRef, type RootParams} from '@/navigation/navigationRef';
 import {vetRepository} from '@/repositories';
 import {demo} from '@/repositories/demo';
 import {setInstantMock, useDemoStore} from '@/store/demoStore';
+import {caseFor} from '@/vetcore/cases/store';
+import {vaxStore} from '@/vetcore/vaccine/store';
 import {useLock, useSession, useSplash} from '@/store/sessionStore';
 
 jest.setTimeout(30000);
@@ -113,6 +115,12 @@ describe.each(['en', 'hi'] as const)('every screen opens (%s)', lang => {
       ['LockSetup'],
       ['Help'],
       ['Demo'],
+      ['FeedLab'],
+      ['CaseReports'],
+      ['CaseRequest', {req: 'god-2'}],
+      ['CaseReport', {id: caseFor('god-2')?.id}],
+      ['Vaccination'],
+      ...vaxStore.s.list.map((s): [keyof RootParams, object] => ['VaccineSchedule', {id: s.id}]),
     ];
     expect(broken()).toEqual([]);
     for (const tab of ['Schedule', 'Chats', 'Patients', 'Profile', 'Home']) {
