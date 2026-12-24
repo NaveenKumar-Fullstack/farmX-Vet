@@ -3,9 +3,11 @@ import {LESIONS, SCORE_TEXT, SCORES, SIGNS, type System} from '../../vetcore/cas
 import * as D from '../../vetcore/cases/sample';
 import * as C from '../../vetcore/cases/store';
 import type {CaseDoc, Finding} from '../../vetcore/cases/store';
-import {Badge, Btn, Busy, Card, Check, Chip, Chips, Col, Empty, Grid, Grow, Hint, IconBtn, In, Item, KV, Note, Num, Panel, Pill, Press, Row, Sel, Seg, Sep, Sheet, Stat, T, Table, wide} from '../../vetkit';
+import {picture} from '../../vetcore/cases/pictures';
+import {Badge, Btn, Busy, Card, Check, Chip, Chips, Col, Empty, Frame, Grid, Grow, Hint, IconBtn, In, Item, KV, Note, Num, Panel, PicCheck, Pill, Press, Row, Sel, Seg, Sep, Sheet, Stat, T, Table, wide} from '../../vetkit';
 import {say} from '../../vetkit/platform';
 import {Spark, Trend} from '../charts';
+import {Picture} from './picture';
 
 export type P = {c: CaseDoc};
 export const typeText = (r: D.VisitRequest) => `${r.type} · ${r.unit === 'wk' ? `${r.age} wk` : `day ${r.age}`}`;
@@ -320,12 +322,18 @@ export const Findings: React.FC<P & {part: Part; sys: string}> = ({c, part, sys}
   const [own, setOwn] = useState('');
   const extra = mine.filter(f => !y.list.includes(f.n)).map(f => f.n);
   return (
-    <Card title={y.n} right={<Pill t={`${mine.length} selected`} tone={mine.length ? 'ok' : 'gry'} />} gap={4}>
-      <Grid cols={1} wide={3} gap={4}>
-        {[...y.list, ...extra].map(n => (
-          <Check key={n} t={n} on={mine.some(f => f.n === n)} onPress={() => C.toggleFinding(c.id, part, sys, n)} />
+    <Card title={y.n} right={<Pill t={`${mine.length} selected`} tone={mine.length ? 'ok' : 'gry'} />} gap={10}>
+      <Grid cols={2} wide={4} gap={10}>
+        {y.list.map(n => (
+          <PicCheck key={n} t={n} on={mine.some(f => f.n === n)} onPress={() => C.toggleFinding(c.id, part, sys, n)}>
+            <Picture n={n} />
+          </PicCheck>
         ))}
       </Grid>
+      {extra.map(n => (
+        <Check key={n} t={n} sub="Added by you" on onPress={() => C.toggleFinding(c.id, part, sys, n)} />
+      ))}
+      <Hint t="The pictures are drawings to help you pick, not photos of this flock." />
       <Row>
         <Grow>
           <In v={own} onChange={setOwn} ph="Custom finding" max={60} />
@@ -347,8 +355,17 @@ export const Rate: React.FC<P & {part: Part; f: Finding}> = ({c, part, f}) => {
   const set = (p: Partial<Finding>) => C.rate(c.id, part, f.n, p);
   return (
     <Col gap={12}>
-      <T k="h2">{f.n}</T>
-      <T k="s">{systems(part).find(y => y.id === f.sys)?.n}</T>
+      <Row gap={12}>
+        {picture(f.n) ? (
+          <Frame w={132}>
+            <Picture n={f.n} />
+          </Frame>
+        ) : null}
+        <Grow>
+          <T k="h2">{f.n}</T>
+          <T k="s">{systems(part).find(y => y.id === f.sys)?.n}</T>
+        </Grow>
+      </Row>
       <T k="xs">Severity</T>
       <Seg v={f.sev} opts={C.SEVS.map(s => [s, s] as [string, string])} onChange={v => set({sev: v as Finding['sev']})} />
       {part === 'signs' ? (
@@ -375,19 +392,19 @@ export const Rate: React.FC<P & {part: Part; f: Finding}> = ({c, part, f}) => {
           ) : (
             <Hint t="Pooled: one finding for all birds opened." />
           )}
-          <Row>
-            <Btn
-              t={f.photos ? `${f.photos} sample ${f.photos === 1 ? 'photo' : 'photos'}` : 'Add photo'}
-              sm
-              icon="Camera"
-              onPress={() => {
-                set({photos: (f.photos ?? 0) + 1});
-                say('Sample photo added (demo)');
-              }}
-            />
-          </Row>
         </>
       )}
+      <Row>
+        <Btn
+          t={f.photos ? `${f.photos} sample ${f.photos === 1 ? 'photo' : 'photos'}` : 'Add photo'}
+          sm
+          icon="Camera"
+          onPress={() => {
+            set({photos: (f.photos ?? 0) + 1});
+            say('Sample photo added (demo)');
+          }}
+        />
+      </Row>
     </Col>
   );
 };
@@ -398,7 +415,7 @@ export const Recorded: React.FC<P & {part: Part}> = ({c, part}) => {
   return (
     <Card L={part === 'signs' ? 'D' : 'E'} title={part === 'signs' ? 'Clinical signs recorded' : 'Post-mortem recorded'} right={<Pill t={String(c[part].length)} tone={c[part].length ? 'ok' : 'gry'} />} gap={4}>
       {c[part].map(x => (
-        <Item key={x.n} flat title={x.n} sub={part === 'signs' ? C.signText(x) : C.lesionText(c, x)} right={<Pill t={x.sev} tone={x.sev === 'Severe' ? 'red' : x.sev === 'Moderate' ? 'amb' : 'gry'} />} onPress={c.signed ? undefined : () => setOpen(x.n)} />
+        <Item key={x.n} flat pic={picture(x.n) ? <Picture n={x.n} /> : undefined} title={x.n} sub={part === 'signs' ? C.signText(x) : C.lesionText(c, x)} right={<Pill t={x.sev} tone={x.sev === 'Severe' ? 'red' : x.sev === 'Moderate' ? 'amb' : 'gry'} />} onPress={c.signed ? undefined : () => setOpen(x.n)} />
       ))}
       {c[part].length ? null : <Hint t={part === 'signs' ? 'No clinical signs recorded.' : 'No lesions recorded.'} />}
       {part === 'lesions' ? <Hint t={`Enteric lesion scores: ${SCORES.map(s => `${s.n.split(' ')[0]} ${c.scores[s.k]}`).join(', ')}`} /> : null}

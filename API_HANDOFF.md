@@ -52,8 +52,10 @@ I found no route a vet can use for these:
 5. **Quick replies** saved on the server.
 6. **Notifications list** (the bell). Push needs a device token route for this app.
 7. **Charts**: consults per day by mode, busy hours, common diagnoses, rating over time, comparison with the period before.
-8. **Payouts** to the vet. The app shows only the fees farmers paid.
-9. **Vet desk contact** (email or phone) for the Help screen.
+8. **The vet's own fees**: tele consultation, farm visit, yearly retainer (`Vet.fees`, saved through `updateMe`).
+   Today the vet desk sets one consult fee; `PATCH /me` has to accept these three, null for not offered.
+9. **Payouts** to the vet. The app shows only the fees farmers paid.
+10. **Vet desk contact** (email or phone) for the Help screen.
 
 ## Check while connecting
 
@@ -82,6 +84,7 @@ schema were searched, not every line read). The names are proposals.
 | Vaccination | E-approval with a real OTP; issue to the farmer; reminders; record of doses given |
 | Vaccination | Read a farmer's schedule from a photo; review of lab titres |
 | Feed lab | Ingredient library with prices; enzyme and additive products; breed specifications |
+| Feed lab | Diet library folders: a folder per farm, subfolders, formulas saved in them by name; rename, move, delete |
 | Feed lab | Save formulas; read lab and NIR reports; send the farmer card |
 | Panel | Vet sign-in for the browser (the app's phone OTP gives app tokens, not a web session) |
 

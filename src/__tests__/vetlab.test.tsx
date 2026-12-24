@@ -1,6 +1,10 @@
 import {beforeEach, describe, expect, test} from '@jest/globals';
+import {LESIONS, SIGNS} from '@/vetcore/cases/library';
+import {picture, pictureNames} from '@/vetcore/cases/pictures';
 import * as C from '@/vetcore/cases/store';
 import {addDays, todayIso} from '@/vetcore/dates';
+import * as E from '@/vetcore/engine/feed';
+import {inFolder, sameName} from '@/vetcore/feed/folders';
 import * as F from '@/vetcore/feed/store';
 import {readSchedule, searchVax} from '@/vetcore/vaccine/catalog';
 import * as V from '@/vetcore/vaccine/store';
@@ -67,7 +71,49 @@ describe('vaccine schedule', () => {
   });
 });
 
+test('every sign and lesion has its own picture', () => {
+  const names = [...SIGNS, ...LESIONS].flatMap(y => y.list);
+  expect(names.filter(n => !picture(n)?.length)).toEqual([]);
+  expect(new Set(names.map(n => JSON.stringify(picture(n)))).size).toBe(names.length);
+  expect(pictureNames).toHaveLength(names.length);
+  expect(names.filter(n => /NaN|undefined/.test(JSON.stringify(picture(n))))).toEqual([]);
+});
+
 describe('feed lab', () => {
+  test('protein cost is the price divided by the protein %', () => {
+    const ddgs = F.feed.s.lib.find(g => g.id === 'rddgs');
+    expect([ddgs?.price, ddgs?.v.cp]).toEqual([28, 45.5]);
+    expect(E.unitCost(ddgs as E.Ing, 'cp')).toBeCloseTo(0.615, 3);
+    expect(E.unitLabel('cp')).toBe('₹ per 1% crude protein');
+  });
+  test('a new farm gets a folder and its formulas go into it by name', () => {
+    F.goTab('setup');
+    F.change(s => Object.assign(s.f, {farm: 'Green Valley Farm', shed: 'SHED-01', name: 'Layer 30 weeks'}));
+    expect(F.feed.s.dirs.some(d => d.farm === 'Green Valley Farm')).toBe(false);
+    F.goTab('result');
+    expect(F.feed.s.dirs.some(d => d.farm === 'Green Valley Farm')).toBe(true);
+    const save = (farm: string) => {
+      F.openSave();
+      F.change(s => s.save && (s.save.farm = farm));
+      F.applySave();
+    };
+    save('Green Valley Farm');
+    F.change(s => (s.f.name = 'Layer 30 weeks'));
+    save(' green valley  farm');
+    expect(inFolder(F.feed.s.my, 'Green Valley Farm', 'SHED-01').map(m => m.name)).toEqual(['Layer 30 weeks (2)', 'Layer 30 weeks']);
+    F.removeFolder({farm: 'Green Valley Farm', sub: ''});
+    expect(F.feed.s.dirs.filter(d => sameName(d.farm, 'Green Valley Farm'))).toEqual([{farm: 'Green Valley Farm', subs: ['SHED-01']}]);
+    F.openMove(F.feed.s.my[0]);
+    F.change(s => s.save && Object.assign(s.save, {name: 'Peak', sub: 'SHED-02'}));
+    F.applySave();
+    expect(inFolder(F.feed.s.my, 'Green Valley Farm', 'SHED-02').map(m => m.name)).toEqual(['Peak']);
+  });
+  test('the ABC Poultech sample gives the figures of the client sheet', () => {
+    const [a, b, c] = ['abc38', 'abc64', 'abc100'].map(id => F.feed.s.my.find(m => m.id === id) as F.Saved);
+    const at = (m: F.Saved) => E.manualResult(m.f, F.feed.s.lib, m.man ?? []);
+    expect([a, b, c].map(m => Math.round(at(m).nut.cp * 10) / 10)).toEqual([16.5, 15.5, 14.5]);
+    expect(at(a).total).toBeCloseTo(100.075, 3);
+  });
   test('the sample formula is optimal, and a low price ceiling asks for a decision', () => {
     F.optimise();
     expect(F.solved()).toBe(true);

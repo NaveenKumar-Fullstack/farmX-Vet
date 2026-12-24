@@ -7,7 +7,8 @@ import {navigationRef} from '@/navigation/navigationRef';
 import {setInstantMock} from '@/store/demoStore';
 import {useLock, useSession, useSplash} from '@/store/sessionStore';
 import * as C from '@/vetcore/cases/store';
-import {goTab, TABS} from '@/vetcore/feed/store';
+import {vetRepository} from '@/repositories';
+import {goTab, openFolder, TABS} from '@/vetcore/feed/store';
 
 jest.setTimeout(60000);
 configure({defaultDebugOptions: {mapProps: () => ({})}});
@@ -90,4 +91,28 @@ test('without a performance document the report goes from KYC to clinical signs'
   await act(async () => C.editCase(id, c => Object.assign(c.kyc, {shed: 'SHED-01', breed: 'Cobb 500 PS', age: '38 weeks'})));
   await press('Confirm KYC');
   expect(C.findCase(id)?.step).toBe('signs-sys');
+});
+
+test('the diet library opens a farm folder, its subfolder and the way back', async () => {
+  await open('FeedLab');
+  await act(async () => goTab('library'));
+  await press('ABC Poultech, 3 formulas · 1 subfolder');
+  await press('Layer · Bovans White, 3 formulas');
+  expect(screen.getAllByText('38 weeks')).toHaveLength(1);
+  expect(bad()).toEqual([]);
+  await press('Diet library');
+  await press('Ready-made formulas, 13 formulas · 3 subfolders');
+  expect(screen.queryAllByText('Broiler').length).toBeGreaterThan(0);
+  await act(async () => openFolder(null));
+});
+
+test('the vet sets the three fees, and a farmer sees only the offered ones', async () => {
+  await open('EditProfile');
+  fireEvent.changeText(screen.getByLabelText('Tele consultation fee (₹)'), '₹450');
+  fireEvent.changeText(screen.getByLabelText('Yearly retainer fee (₹)'), '');
+  await press('Save');
+  expect((await vetRepository.me()).fees).toEqual({tele: 450, visit: 1500, retainer: null});
+  await open('FarmerView');
+  expect(screen.getAllByText('Farm visit fee').length).toBeGreaterThan(0);
+  expect(screen.queryByText('Yearly retainer fee')).toBeNull();
 });

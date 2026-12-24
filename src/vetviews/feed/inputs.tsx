@@ -181,6 +181,7 @@ export const Setup: React.FC = () => {
           {wide ? name : null}
         </Grid>
         {wide ? null : name}
+        <Hint t={`Saves in the diet library folder: ${F.willSaveIn({farm: f.farm, sub: f.shed})}`} />
         <Grid cols={1} wide={2}>
           <Seg
             v={f.sp}

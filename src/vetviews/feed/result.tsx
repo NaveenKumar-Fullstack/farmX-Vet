@@ -1,6 +1,6 @@
-import React, {useMemo, useState} from 'react';
+import React, {useState} from 'react';
 import * as E from '../../vetcore/engine/feed';
-import type {Break, Formula, Result as Res, Warn} from '../../vetcore/engine/feed';
+import type {Break, Result as Res, Warn} from '../../vetcore/engine/feed';
 import * as F from '../../vetcore/feed/store';
 import {feed} from '../../vetcore/feed/store';
 import {Bar, Btn, Busy, Card, Check, Chip, Chips, Col, Empty, Fix, Grid, Grow, Hint, IconBtn, In, Item, Note, Num, Panel, Pill, Row, Sel, Sep, Sheet, Split, Stat, T, Table, wide} from '../../vetkit';
@@ -104,7 +104,7 @@ const FormulaCard: React.FC<{r: Res}> = ({r}) => {
       <Chips>
         <Btn t="Batch sheet (CSV)" sm icon="Download" onPress={() => shareText(F.fileName(), F.batchCsv(r, F.feed.s.warn))} />
         <Btn t="Share formula" sm icon="Share2" onPress={() => shareText(`${f.name}.txt`, F.formulaText(r))} />
-        <Btn t="Save to diet library" sm icon="Save" onPress={F.saveFormula} />
+        <Btn t="Save to diet library" sm icon="Save" onPress={() => F.openSave()} />
         <Btn
           t="Edit by hand"
           sm
@@ -312,7 +312,7 @@ export const Quick: React.FC = () => {
   };
   const start = (
     <Card L="A" title="Start from">
-      <Sel label="Existing formula" v="" ph="Load a formula…" opts={[...s.my.map(m => [m.id, `${m.name} · ${m.date}`] as [string, string]), ...E.GALLERY.map((g, i) => [`g${i}`, `${g.name} (ready-made)`] as [string, string])]} onChange={load} />
+      <Sel label="Existing formula" v="" ph="Load a formula…" opts={[...s.my.map(m => [m.id, `${m.farm} · ${m.name}`] as [string, string]), ...E.GALLERY.map((g, i) => [`g${i}`, `${g.name} (ready-made)`] as [string, string])]} onChange={load} />
       <Chips>
         <Chip t="Copy the solver result" disabled={!F.solved()} onPress={F.manFromResult} />
         <Chip t="Switched-on ingredients" onPress={F.manFromOn} />
@@ -376,7 +376,7 @@ export const Quick: React.FC = () => {
       <Chips>
         <Btn t="Optimise unlocked rows" kind="dk" sm icon="Zap" onPress={F.optimiseMan} />
         <Chip t="Sort by inclusion" onPress={() => F.editMan(m => m.rows.sort((a, b) => b.pct - a.pct))} />
-        <Chip t="Save to diet library" onPress={F.saveMan} />
+        <Chip t="Save to diet library" onPress={() => F.openSave(true)} />
         <Chip t="Batch sheet (CSV)" onPress={() => shareText(F.fileName(), F.batchCsv(r, F.manWarnings(r)))} />
         <Chip t="Clear" onPress={() => F.editMan(m => (m.rows = []))} />
       </Chips>
@@ -396,64 +396,6 @@ export const Quick: React.FC = () => {
           </Col>
         }
       />
-    </Col>
-  );
-};
-
-/* ── Diet library ── */
-const Diet: React.FC<{f: Formula; name: string; sub: string; onDelete?: () => void}> = ({f, name, sub, onDelete}) => {
-  const {lib} = feed.use();
-  const prices = lib.map(g => g.price).join();
-  // Solving every ready-made diet takes a moment, so it runs again only when a price changes.
-  const r = useMemo(() => E.solveFormula(f, F.feed.s.lib, {noElastic: true}), [f, prices]); // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <Card>
-      <T k="b">{name}</T>
-      <T k="s">{sub}</T>
-      {r.status === 'optimal' ? (
-        <Row wrap gap={6}>
-          <Pill t={`CP ${E.fx(r.nut.cp, 1)}%`} />
-          <Pill t={`ME ${E.fx(r.nut.me, 0)}`} />
-          <Pill t={`${E.inr(r.cost / 1000)}/kg`} tone="ok" />
-        </Row>
-      ) : (
-        <Pill t="Not feasible at today’s prices" tone="amb" />
-      )}
-      <Chips>
-        <Btn t="Use formula" kind="dk" sm onPress={() => F.takeFormula(f)} />
-        {onDelete ? <Btn t="Delete" sm onPress={onDelete} /> : null}
-      </Chips>
-    </Card>
-  );
-};
-export const Library: React.FC = () => {
-  const {my} = feed.use();
-  const ready = useMemo(() => E.GALLERY.map((_, i) => F.fromGallery(i)), []);
-  return (
-    <Col gap={12}>
-      <Row between>
-        <T k="h2">Saved formulas</T>
-        <Pill t={`${my.length} saved`} />
-      </Row>
-      {my.length ? (
-        <Grid cols={1} wide={3}>
-          {my.map(m => (
-            <Diet key={m.id} f={m.f} name={m.name} sub={`Saved ${m.date}${m.man ? ' · hand formula' : ''}`} onDelete={() => F.change(s => (s.my = s.my.filter(x => x.id !== m.id)))} />
-          ))}
-        </Grid>
-      ) : (
-        <Empty icon="FolderOpen" title="Nothing saved yet" t="Use Result, then Save to diet library." />
-      )}
-      <Row between>
-        <T k="h2">Ready-made formulas</T>
-        <Pill t={String(ready.length)} />
-      </Row>
-      <Hint t="Costs re-run at your current ingredient prices and nutrient values." />
-      <Grid cols={1} wide={3}>
-        {ready.map((f, i) => (
-          <Diet key={i} f={f} name={E.GALLERY[i].name} sub={`${E.findBreed(f.breed)?.n}, ${E.PHASES[f.phase].label}. ${E.GALLERY[i].tag}`} />
-        ))}
-      </Grid>
     </Col>
   );
 };

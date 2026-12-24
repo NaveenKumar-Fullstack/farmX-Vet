@@ -6,7 +6,7 @@ import {canUseBiometrics, clearLock, enableBiometrics} from '@/core/lock';
 import {IS_MOCK} from '@/core/config/features';
 import {type ThemePreference, useTheme} from '@/core/theme/ThemeContext';
 import {startOfDay} from '@/domain/analytics';
-import type {NoticeType, QuickReply, Vet} from '@/domain/types';
+import type {NoticeType, QuickReply, Vet, VetFees} from '@/domain/types';
 import {LanguageList} from '@/modules/auth/LanguageScreen';
 import {IdentitySheet} from '@/modules/auth/lockScreens';
 import {LANGS} from '@/modules/auth/ApplyScreen';
@@ -27,6 +27,20 @@ const DAY = 86_400_000;
 export const VERSION = '0.1.0';
 
 const useMe = () => useData(() => vetRepository.me(), 'me');
+
+const FEES = ['tele', 'visit', 'retainer'] as const;
+/** `offered` leaves out what the vet does not offer, as a farmer sees it. */
+const Fees: React.FC<{fees: VetFees; offered?: boolean}> = ({fees, offered}) => {
+  const {t} = useTranslation();
+  return (
+    <>
+      {FEES.filter(k => !offered || fees[k] !== null).map((k, i) => {
+        const fee = fees[k];
+        return <KeyValue key={k} k={t(`profile.fee.${k}`)} v={fee === null ? t('profile.noFee') : money(fee)} divider={i > 0} />;
+      })}
+    </>
+  );
+};
 
 const Expiry: React.FC<{vet: Vet}> = ({vet}) => {
   const {t} = useTranslation();
@@ -97,7 +111,10 @@ export const ProfileScreen: React.FC = () => {
               <KeyValue k={t('apply.specialities')} v={v.specialities.map(s => t(`spec.${s}`)).join(', ')} divider />
               <KeyValue k={t('apply.languages')} v={v.languages.map(l => t(`langs.${l}`)).join(', ')} divider />
               <KeyValue k={t('apply.clinicName')} v={`${v.clinicName}\n${v.clinicAddress}`} divider />
-              <KeyValue k={t('appointment.fee')} v={money(v.fee)} divider />
+            </Card>
+            <SectionTitle title={t('profile.fees')} action={t('common.edit')} onAction={() => nav.navigate('EditProfile')} />
+            <Card style={styles.list}>
+              <Fees fees={v.fees} />
             </Card>
             <SectionTitle title={t('profile.documents')} />
             <Card style={styles.list}>
@@ -126,8 +143,8 @@ const EditForm: React.FC<{vet: Vet}> = ({vet}) => {
   const {t} = useTranslation();
   const nav = useNav();
   const {busy, run} = useAction();
-  const [e, setE] = useState({photo: vet.photo, about: vet.about, languages: vet.languages, clinicName: vet.clinicName, clinicAddress: vet.clinicAddress});
-  const ok = e.about.trim().length >= 20 && e.languages.length > 0 && e.clinicName.trim().length >= 3 && e.clinicAddress.trim().length >= 8;
+  const [e, setE] = useState({photo: vet.photo, about: vet.about, languages: vet.languages, clinicName: vet.clinicName, clinicAddress: vet.clinicAddress, fees: vet.fees});
+  const ok = e.about.trim().length >= 20 && e.languages.length > 0 && e.clinicName.trim().length >= 3 && e.clinicAddress.trim().length >= 8 && FEES.some(k => e.fees[k] !== null);
   return (
     <>
       <View style={styles.photo}>
@@ -156,6 +173,23 @@ const EditForm: React.FC<{vet: Vet}> = ({vet}) => {
       </Wrap>
       <Field label={t('apply.clinicName')} value={e.clinicName} onChangeText={clinicName => setE({...e, clinicName})} style={styles.gap} />
       <Field label={t('apply.clinicAddress')} value={e.clinicAddress} onChangeText={clinicAddress => setE({...e, clinicAddress})} multiline style={styles.gap} />
+      <SectionTitle title={t('profile.fees')} />
+      <AppText color="textSecondary" style={styles.gap}>
+        {t('profile.feesText')}
+      </AppText>
+      {FEES.map(k => (
+        <Field
+          key={k}
+          label={`${t(`profile.fee.${k}`)} (₹)`}
+          hint={t(`profile.feePer.${k}`)}
+          value={e.fees[k] === null ? '' : String(e.fees[k])}
+          onChangeText={x => setE({...e, fees: {...e.fees, [k]: Number(x.replace(/\D/g, '')) || null}})}
+          keyboardType="number-pad"
+          maxLength={7}
+          style={styles.gap}
+        />
+      ))}
+      {FEES.some(k => e.fees[k] !== null) ? null : <Note tone="warning" text={t('profile.needFee')} />}
       <Button
         title={t('common.save')}
         loading={busy}
@@ -173,7 +207,6 @@ const EditForm: React.FC<{vet: Vet}> = ({vet}) => {
         <KeyValue k={t('apply.degrees')} v={vet.degrees.join(', ')} divider />
         <KeyValue k={t('apply.registrationNo')} v={vet.registrationNo} divider />
         <KeyValue k={t('apply.specialities')} v={vet.specialities.map(s => t(`spec.${s}`)).join(', ')} divider />
-        <KeyValue k={t('appointment.fee')} v={money(vet.fee)} divider />
       </Card>
       <Note icon={Lock} text={t('profile.askDesk')} action={t('appointment.contactDesk')} onAction={() => nav.navigate('Help')} />
     </>
@@ -253,7 +286,9 @@ export const FarmerViewScreen: React.FC = () => {
                 <KeyValue k={t('apply.languages')} v={v.languages.map(l => t(`langs.${l}`)).join(', ')} />
                 <KeyValue k={t('apply.degrees')} v={v.degrees.join(', ')} divider />
                 <KeyValue k={t('apply.clinicName')} v={`${v.clinicName}\n${v.clinicAddress}`} divider />
-                <KeyValue k={t('appointment.fee')} v={money(v.fee)} divider />
+              </Card>
+              <Card style={styles.list}>
+                <Fees fees={v.fees} offered />
               </Card>
               {reviews
                 .filter(r => r.text)

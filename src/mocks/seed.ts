@@ -478,7 +478,7 @@ export const buildDb = (now: number): Db => {
       registrationValidTill: iso(today + 46 * DAY),
       practiceSince: year - 10,
       modes: ['CHAT', 'VOICE', 'VIDEO'],
-      fee: 299,
+      fees: {tele: 299, visit: 1500, retainer: 25000},
       online: false,
       status: 'ACTIVE',
       documents: [

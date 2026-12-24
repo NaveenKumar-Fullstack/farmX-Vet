@@ -34,6 +34,7 @@ const Manual: React.FC = () => {
   );
 };
 
+const costText = (uc: number) => E.fx(uc, uc < 10 ? 3 : 2);
 const Sources: React.FC = () => {
   const {f, lib, res} = feed.use();
   const [k, setK] = useState('cp');
@@ -54,9 +55,10 @@ const Sources: React.FC = () => {
           <Chip key={x} t={E.NUTMAP[x].n.replace('Dig. ', '')} on={x === k} onPress={() => setK(x)} />
         ))}
       </Chips>
+      {rows[0] ? <Hint t={`Price ÷ ${N.n} (${N.u})${k === 'me' ? ' × 1,000' : ''}. ${rows[0].g.name}: ₹${E.fx(rows[0].g.price, 1)} ÷ ${E.fx(rows[0].g.v[k], N.d)}${k === 'me' ? ' × 1,000' : ''} = ₹${costText(rows[0].uc)}.`} /> : null}
       <Table
         cols={[{t: 'Ingredient', w: 160}, {t: `${N.n} (${N.u})`, r: true, w: 96}, {t: '₹/kg', r: true, w: 60}, {t: E.unitLabel(k), r: true, w: 120}, {t: 'In formula', r: true, w: 84}]}
-        rows={rows.map(({g, uc, now}) => ({cells: [g.name + (f.ing[g.id]?.on ? '' : ' (off)'), E.fx(g.v[k], N.d), E.fx(g.price, 1), E.fx(uc, uc < 100 ? 1 : 0), now > 1e-6 ? `${E.fx(now, 2)}%` : '–']}))}
+        rows={rows.map(({g, uc, now}) => ({cells: [g.name + (f.ing[g.id]?.on ? '' : ' (off)'), E.fx(g.v[k], N.d), E.fx(g.price, 1), costText(uc), now > 1e-6 ? `${E.fx(now, 2)}%` : '–']}))}
       />
     </Card>
   );

@@ -1322,9 +1322,9 @@ function formWarnings(f, res){
 /* Cost rule: nutrients come from whichever ingredients give the lowest total of inclusion × price (the solver's objective).
    No price threshold: only an ingredient the vet marks "don't suggest raising" keeps its maximum in the decision card. */
 function isCostIng(f, g){ return !!(f.noRaise && f.noRaise[g.id]); }
-/* ₹ per unit of a nutrient from one ingredient: ₹ per kg of nutrient for % nutrients, ₹ per 1,000 kcal for energy */
-function unitCost(g, k){ const v = g.v[k] || 0; if(v <= 0) return null; return k === 'me' ? g.price/v*1000 : g.price/(v/100); }
-const unitLabel = k => k === 'me' ? '₹ per 1,000 kcal' : '₹ per kg of ' + NUTMAP[k].n.replace(/^Dig\. /,'dig. ').toLowerCase();
+/* What one unit of a nutrient costs from one ingredient: ₹/kg ÷ content %, so ₹ for each 1%; for energy ₹ per 1,000 kcal */
+function unitCost(g, k){ const v = g.v[k] || 0; if(v <= 0) return null; return k === 'me' ? g.price/v*1000 : g.price/v; }
+const unitLabel = k => k === 'me' ? '₹ per 1,000 kcal' : '₹ per 1% ' + NUTMAP[k].n.replace(/^Dig\. /,'dig. ').toLowerCase();
 
 /* ---------------------------------------------------------------------
    Which specs can't be met, and least-cost ingredient options to fix them.

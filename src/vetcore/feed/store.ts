@@ -1,6 +1,8 @@
 import * as E from '../engine/feed';
 import type {Bound, Diagnosis, FlockAdjust, FlockData, Form, Formula, FormulaRead, Ing, Result, Sensitivity, Sp, Spec, Values, Warn} from '../engine/feed';
 import {live} from '../live';
+import {dropFolder, ensureFolder, type Folder, freeName, NO_FARM, pathText, type Place, sameName} from './folders';
+import {addSampleIng, sampleFormulas} from './sample';
 import {say} from '../../vetkit/platform';
 
 export const TABS = [
@@ -24,10 +26,19 @@ export interface ManRow {
 export interface Saved {
   id: string;
   name: string;
+  /** The folder it lies in; `sub` is blank for the farm folder itself. */
+  farm: string;
+  sub: string;
   f: Formula;
   man?: ManRow[];
   date: string;
   cost: number | null;
+}
+/** The card that asks for the name and the folder. `id` is set when a saved formula is moved. */
+export interface SaveCard extends Place {
+  id: string | null;
+  hand: boolean;
+  name: string;
 }
 export interface LabReview {
   file: string;
@@ -74,6 +85,10 @@ export interface FeedState {
   fdFiles: {name: string; n: number}[];
   customSpecs: {name: string; spec: Spec; ratios: Formula['ratios']; stage: string}[];
   my: Saved[];
+  dirs: Folder[];
+  /** The folder that is open in the diet library: a farm, or the ready-made ones. */
+  at: (Place & {ready?: boolean}) | null;
+  save: SaveCard | null;
   man: {rows: ManRow[]; fill: string; auto: boolean; imp: (FormulaRead & {file: string}) | null};
   sens: Sensitivity | null;
   feasible: Result | null;
@@ -93,26 +108,43 @@ const solveInto = (s: FeedState) => {
   s.warn = s.res.status === 'optimal' ? E.warningsFor(s.f, s.res, s.lib).concat(E.formWarnings(s.f, s.res)) : [];
   s.sens = null;
 };
+const addSamples = (s: FeedState) => {
+  s.my.push(...sampleFormulas(s.lib));
+  s.my.forEach(m => Object.assign(m, place(s, m.farm ?? m.f.farm, m.sub)));
+};
+/** The folder with its stored spelling, made when it is new. */
+const place = (s: FeedState, farm: string, sub = ''): Place => {
+  const at = ensureFolder(s, farm, sub);
+  return {farm: at.farm, sub: at.sub};
+};
 const fresh = (): FeedState => {
   const lib = E.mkLib();
+  addSampleIng(lib);
   const f = E.newFormula(lib, 'broiler', 'cobb500', 'starter');
   const s: FeedState = {
-    lib, f, tab: 'setup', res: E.solveFormula(f, lib), warn: [], mixer: 1000, flock: 10000, fintake: 100, fd: {}, fdNotes: [], fdFiles: [], customSpecs: [], my: [],
+    lib, f, tab: 'setup', res: E.solveFormula(f, lib), warn: [], mixer: 1000, flock: 10000, fintake: 100, fd: {}, fdNotes: [], fdFiles: [], customSpecs: [], my: [], dirs: [], at: null, save: null,
     man: {rows: [], fill: 'maize', auto: true, imp: null}, sens: null, feasible: null, dec: null, lab: null, labErr: '', manual: null, manualErr: '',
     nir: {dev: E.NIR_DEVICES[0].id, on: false, target: 'maize', prev: null}, newIng: null, customPhase: null,
   };
+  addSamples(s);
   solveInto(s);
   return s;
 };
 
-type Kept = Pick<FeedState, 'lib' | 'f' | 'tab' | 'mixer' | 'flock' | 'fintake' | 'fd' | 'customSpecs' | 'my'> & {rows: ManRow[]; fill: string; auto: boolean};
+type Kept = Pick<FeedState, 'lib' | 'f' | 'tab' | 'mixer' | 'flock' | 'fintake' | 'fd' | 'customSpecs' | 'my'> & {dirs?: Folder[]; rows: ManRow[]; fill: string; auto: boolean};
 export const feed = live<FeedState, Kept>(
   'farmx-vet-feedlab-1',
   fresh,
-  ({lib, f, tab, mixer, flock, fintake, fd, customSpecs, my, man}) => ({lib, f, tab, mixer, flock, fintake, fd, customSpecs, my, rows: man.rows, fill: man.fill, auto: man.auto}),
+  ({lib, f, tab, mixer, flock, fintake, fd, customSpecs, my, dirs, man}) => ({lib, f, tab, mixer, flock, fintake, fd, customSpecs, my, dirs, rows: man.rows, fill: man.fill, auto: man.auto}),
   (s, {rows, fill, auto, ...k}) => {
     Object.assign(s, k);
     s.man = {rows, fill, auto, imp: null};
+    // Work saved before there were folders: each formula goes to the folder of its farm.
+    if (!k.dirs) {
+      s.dirs = [];
+      addSampleIng(s.lib);
+      addSamples(s);
+    }
     ensure(s.f, s.lib);
     solveInto(s);
   },
@@ -162,7 +194,21 @@ export const sections = (): {id: FeedTab; name: string; value: string; tone: 'ok
   ];
 };
 
-export const goTab = (tab: FeedTab) => change(s => (s.tab = tab));
+/** A farm named on Setup gets its folder when the vet moves on, not at every letter typed. */
+const farmFolder = (s: FeedState) => {
+  if (s.tab === 'setup' && s.f.farm.trim()) {
+    const at = ensureFolder(s, s.f.farm);
+    s.f.farm = at.farm;
+    if (at.made) {
+      say(`Folder made: ${at.farm}`);
+    }
+  }
+};
+export const goTab = (tab: FeedTab) =>
+  change(s => {
+    farmFolder(s);
+    s.tab = tab;
+  });
 
 /* ── Setup ── */
 export const setSpecies = (sp: Sp) =>
@@ -681,7 +727,8 @@ export const runSensitivity = () => change(s => (s.sens = E.sensitivity(s.f, s.l
 export const fromGallery = (i: number): Formula => {
   const g = E.GALLERY[i];
   const f = E.newFormula(S.lib, g.sp, g.breed, g.phase);
-  f.name = g.name;
+  // The mix is ready-made; the farm it is for stays.
+  Object.assign(f, {name: g.name, farm: S.f.farm, shed: S.f.shed, batch: S.f.batch});
   g.mod.on?.forEach(id => f.ing[id] && (f.ing[id].on = true));
   g.mod.off?.forEach(id => f.ing[id] && (f.ing[id].on = false));
   Object.entries(g.mod.max ?? {}).forEach(([id, v]) => f.ing[id] && (f.ing[id].max = v));
@@ -700,17 +747,53 @@ export const takeFormula = (f: Formula, tab: FeedTab = 'result') =>
     ensure(s.f, s.lib);
     s.tab = tab;
   });
-export const saveFormula = () => {
-  change(s => s.my.unshift({id: E.uid(), name: s.f.name, f: E.clone(s.f), date: E.today(), cost: solved() ? s.res.cost / 1000 : null}));
-  say('Saved to the diet library on this device');
-};
-export const signFormula = () => {
-  if (!solved()) {
-    say('Optimise first: only a feasible formula can be signed', 'error');
+export const openSave = (hand = false) => change(s => (s.save = {id: null, hand, name: s.f.name, farm: s.f.farm, sub: s.f.shed}));
+export const openMove = (m: Saved) => change(s => (s.save = {id: m.id, hand: !!m.man, name: m.name, farm: m.farm, sub: m.sub}));
+export const applySave = () => {
+  const c = S.save;
+  if (!c?.name.trim() || !c.farm.trim()) {
+    say(c?.name.trim() ? 'Enter the farm name' : 'Name the formula', 'error');
     return;
   }
-  saveFormula();
-  say('Saved on this device. E-sign is not connected yet.');
+  const hand = c.hand && !c.id ? manResult() : null;
+  change(s => {
+    const at = place(s, c.farm, c.sub);
+    const name = freeName(s.my, at, c.name, c.id ?? undefined);
+    const old = s.my.find(m => m.id === c.id);
+    if (old) {
+      Object.assign(old, {...at, name});
+      Object.assign(old.f, {farm: at.farm, name});
+    } else {
+      Object.assign(s.f, {farm: at.farm, name});
+      s.my.unshift({id: E.uid(), name, ...at, f: E.clone(s.f), ...(hand ? {man: E.clone(s.man.rows)} : null), date: E.today(), cost: hand ? hand.cost / 1000 : solved() ? s.res.cost / 1000 : null});
+    }
+    s.at = at;
+    s.save = null;
+    say(`${old ? 'Moved to' : 'Saved in'} ${pathText(at)}`);
+  });
+};
+export const openFolder = (at: FeedState['at']) => change(s => (s.at = at));
+/** Makes the folder and opens it. */
+export const addFolder = (farm: string, sub = '') => change(s => (s.at = place(s, farm, sub)));
+export const removeFolder = (p: Place) =>
+  change(s => {
+    if (dropFolder(s, p.farm, p.sub)) {
+      s.at = p.sub ? {farm: p.farm, sub: ''} : null;
+    } else {
+      say('Move or delete the formulas in it first', 'error');
+    }
+  });
+/** A new formula for this farm, from Setup on. */
+export const startFor = (p: Place) =>
+  change(s => {
+    Object.assign(s.f, {farm: p.farm === NO_FARM ? '' : p.farm, shed: p.sub});
+    s.tab = 'setup';
+  });
+export const openSaved = (m: Saved) => (m.man ? manLoad(m.f, m.man) : takeFormula(m.f));
+/** Where a formula with this farm and shed will be saved. */
+export const willSaveIn = (p: Place) => {
+  const dir = S.dirs.find(d => sameName(d.farm, p.farm));
+  return pathText({farm: dir?.farm ?? (p.farm.trim() || NO_FARM), sub: dir?.subs.find(x => sameName(x, p.sub)) ?? p.sub.trim()});
 };
 
 /* ── Quick formulation ── */
@@ -788,10 +871,6 @@ export const optimiseMan = () => {
     m.auto = false;
   });
   say(`Unlocked rows optimised: ${E.inr(r.cost / 1000)}/kg`);
-};
-export const saveMan = () => {
-  change(s => s.my.unshift({id: E.uid(), name: `${s.f.name} (hand)`, f: E.clone(s.f), man: E.clone(s.man.rows), date: E.today(), cost: manResult().cost / 1000}));
-  say('Saved to the diet library on this device');
 };
 
 /* ── Exports ── */

@@ -359,6 +359,25 @@ export const Check: React.FC<{t: string; sub?: string; on: boolean; onPress: () 
     </Grow>
   </AppPress>
 );
+/** A picture in a 4 by 3 box; `w` fixes the width, else it fills the column. */
+export const Frame: React.FC<Kids & {w?: number}> = ({w, children}) => <View style={[s.frame, {width: w ?? '100%'}]}>{children}</View>;
+/** A tick box with a picture over it. */
+export const PicCheck: React.FC<Kids & {t: string; on: boolean; onPress: () => void}> = ({t, on, onPress, children}) => {
+  const {c} = useCol();
+  return (
+    <AppPress onPress={onPress} label={tr(t)} role="checkbox" selected={on} style={[s.pic, {backgroundColor: c('card'), borderColor: on ? c('dk') : c('line')}]}>
+      <Frame>{children}</Frame>
+      <Row top gap={8}>
+        <Tick on={on} />
+        <Grow>
+          <T k="s" c="ink2">
+            {t}
+          </T>
+        </Grow>
+      </Row>
+    </AppPress>
+  );
+};
 export const Tick: React.FC<{on: boolean; radio?: boolean}> = ({on, radio}) => {
   const {c} = useCol();
   return (
@@ -437,12 +456,12 @@ export const Badge: React.FC<{n: IconName; tone?: Tone}> = ({n, tone = 'gry'}) =
   </View>
 );
 /** A row that can be opened or chosen. A chosen one has the dark outline of the designs. */
-export const Item: React.FC<Kids & {title: string; sub?: string; icon?: IconName; tone?: Tone; av?: string; right?: React.ReactNode; on?: boolean; radio?: boolean; tick?: boolean; onPress?: () => void; flat?: boolean}> = ({title, sub, icon, tone, av, right, on, radio, tick, onPress, flat, children}) => {
+export const Item: React.FC<Kids & {title: string; sub?: string; icon?: IconName; tone?: Tone; av?: string; pic?: React.ReactNode; right?: React.ReactNode; on?: boolean; radio?: boolean; tick?: boolean; onPress?: () => void; flat?: boolean}> = ({title, sub, icon, tone, av, pic, right, on, radio, tick, onPress, flat, children}) => {
   const {c} = useCol();
   const inside = (
     <>
       <Row gap={12}>
-        {av ? <Avatar t={av} /> : icon ? <Badge n={icon} tone={tone} /> : null}
+        {pic ? <Frame w={72}>{pic}</Frame> : av ? <Avatar t={av} /> : icon ? <Badge n={icon} tone={tone} /> : null}
         <Grow>
           <T k="b">{title}</T>
           {sub ? <T k="s">{sub}</T> : null}
@@ -662,6 +681,8 @@ const s = StyleSheet.create({
   search: {flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 46, borderRadius: 99, borderWidth: 1, paddingLeft: 14},
   searchIn: {flex: 1, fontSize: 15, paddingVertical: 8},
   check: {flexDirection: 'row', alignItems: 'center', gap: 11, minHeight: 44},
+  frame: {aspectRatio: 4 / 3, borderRadius: 10, overflow: 'hidden'},
+  pic: {flex: 1, gap: 8, padding: 7, paddingBottom: 10, borderRadius: 14, borderWidth: 1.5},
   tick: {width: 21, height: 21, borderRadius: 7, borderWidth: 1.6, alignItems: 'center', justifyContent: 'center'},
   radio: {borderRadius: 11},
   dot: {width: 11, height: 11, borderRadius: 6},

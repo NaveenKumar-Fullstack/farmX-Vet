@@ -6,6 +6,7 @@ import {long, todayIso} from '../../vetcore/dates';
 import {Bar, Btn, Card, Check, Chip, Chips, Col, Empty, Grid, Grow, Hint, Icon, IconBtn, In, Item, KV, Note, Panel, Pill, Row, SearchIn, Seg, Sep, SignPad, Stat, T, wide} from '../../vetkit';
 import {printPage, shareText} from '../../vetkit/platform';
 import {useMore} from '../charts';
+import {Pictures} from './picture';
 import type {P} from './record';
 
 /* ── F Tentative diagnosis ── */
@@ -176,7 +177,9 @@ export const Report: React.FC<P> = ({c}) => {
       ) : null}
       <Sep />
       <Part t="Clinical signs">{x.signs}</Part>
+      {c.signs.length ? <Pictures list={c.signs} text={C.signText} /> : null}
       <Part t={`Post-mortem · ${c.birds} birds`}>{x.lesions}</Part>
+      {c.lesions.length ? <Pictures list={c.lesions} text={f => C.lesionText(c, f)} /> : null}
       <Part t="Tentative diagnosis">{x.primary ? `${x.primary} (likely)${x.differ.length ? `. Possible: ${x.differ.join(', ')}` : ''}${x.out.length ? `. To rule out: ${x.out.join(', ')}` : ''}` : 'No primary diagnosis yet'}</Part>
       {c.reason ? <Part t="Reasoning">{c.reason}</Part> : null}
       <Part t="Plan">{x.plan}</Part>
