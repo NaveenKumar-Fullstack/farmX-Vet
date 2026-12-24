@@ -241,7 +241,7 @@ const requestItem = (mode: ConsultMode, question: string): QueueItem => {
     flockId: flock.id,
     queuedAt: at,
     createdAt: at,
-    fee: 299,
+    fee: db.vet.fees.tele ?? 0,
     question,
     attachments: [{id: uid('a'), kind: 'IMAGE', name: 'shed.jpg', sample: 'shed'}],
     share: {purchases: false, rxHistory: true},

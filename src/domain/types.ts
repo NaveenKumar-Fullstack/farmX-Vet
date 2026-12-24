@@ -328,6 +328,15 @@ export interface LabBooking {
   result?: LabResult;
 }
 
+/** In rupees, set by the vet. Null: not offered. */
+export interface VetFees {
+  /** One consult by chat, voice or video. */
+  tele: number | null;
+  /** One visit to a farm. */
+  visit: number | null;
+  /** One farm for one year. */
+  retainer: number | null;
+}
 export interface Vet {
   id: string;
   name: string;
@@ -344,12 +353,12 @@ export interface Vet {
   registrationValidTill: ISO;
   practiceSince: number;
   modes: ConsultMode[];
-  fee: number;
+  fees: VetFees;
   online: boolean;
   status: 'ACTIVE' | 'ON_LEAVE' | 'BLOCKED' | 'INACTIVE';
   documents: {id: string; title: string; kind: 'CERTIFICATE' | 'EDUCATION'}[];
 }
-export type VetEdit = Partial<Pick<Vet, 'photo' | 'about' | 'languages' | 'clinicName' | 'clinicAddress'>>;
+export type VetEdit = Partial<Pick<Vet, 'photo' | 'about' | 'languages' | 'clinicName' | 'clinicAddress' | 'fees'>>;
 
 export interface HoursRule {
   id: string;

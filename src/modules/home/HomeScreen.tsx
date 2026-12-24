@@ -3,7 +3,7 @@ import {StyleSheet, useWindowDimensions, View} from 'react-native';
 import Animated, {FadeInDown, useAnimatedStyle, useSharedValue, withTiming} from 'react-native-reanimated';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Svg, {Circle, Defs, LinearGradient, Path, Stop} from 'react-native-svg';
-import {AlertTriangle, Bell, CalendarClock, CheckCircle2, ChevronDown, ClipboardList, Clock, FileText, FlaskConical, History, Inbox, type LucideIcon, MessageCircle, ScrollText, Star, Users} from 'lucide-react-native';
+import {AlertTriangle, Bell, CalendarClock, CheckCircle2, ChevronDown, ClipboardList, Clock, FileText, FlaskConical, History, Inbox, type LucideIcon, MessageCircle, ScrollText, Star, Syringe, Users, Wheat} from 'lucide-react-native';
 import {useTranslation} from 'react-i18next';
 import {useTheme} from '@/core/theme/ThemeContext';
 import {change} from '@/domain/analytics';
@@ -116,6 +116,22 @@ const Shortcuts: React.FC = () => {
         </Press>
       ))}
     </View>
+  );
+};
+
+/** Case reports, vaccination and feed formulas. They run on sample data until their APIs exist. */
+const VetTools: React.FC = () => {
+  const {t} = useTranslation();
+  const nav = useNav();
+  return (
+    <>
+      <SectionTitle title={t('home.tools')} />
+      <Card>
+        <ListRow icon={ClipboardList} title={t('home.toolCases')} subtitle={t('home.toolCasesText')} onPress={() => nav.navigate('CaseReports')} />
+        <ListRow icon={Syringe} title={t('home.toolVaccine')} subtitle={t('home.toolVaccineText')} onPress={() => nav.navigate('Vaccination')} />
+        <ListRow icon={Wheat} title={t('home.toolFeed')} subtitle={t('home.toolFeedText')} onPress={() => nav.navigate('FeedLab')} />
+      </Card>
+    </>
   );
 };
 
@@ -305,6 +321,7 @@ const Body: React.FC<{d: Dashboard}> = ({d}) => {
       )}
 
       <Shortcuts />
+      <VetTools />
 
       <SectionTitle title={t('home.waitingNow')} action={d.queue.length > 1 ? t('home.allRequests', {count: d.queue.length}) : undefined} onAction={() => nav.navigate('Queue')} />
       {!d.vet.online ? (
