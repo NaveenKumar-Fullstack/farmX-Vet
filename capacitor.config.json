@@ -1,0 +1,9 @@
+{
+  "appId": "com.farmxlabs.vet",
+  "appName": "FarmX Vet",
+  "webDir": "www",
+  "backgroundColor": "#dc3f12",
+  "plugins": {
+    "SystemBars": { "initialViewportFitValueHint": "cover" }
+  }
+}
